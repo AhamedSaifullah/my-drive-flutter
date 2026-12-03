@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,8 +26,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final lastName = TextEditingController();
   final phone = TextEditingController();
   final dob = TextEditingController();
-  final gender = TextEditingController();
   final confirmPassword = TextEditingController();
+  String? selectedGender;
 
   @override
   void dispose() {
@@ -36,7 +37,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     lastName.dispose();
     phone.dispose();
     dob.dispose();
-    gender.dispose();
     confirmPassword.dispose();
     super.dispose();
   }
@@ -96,11 +96,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       _gap,
                       _field(lastName, 'Last name', Icons.person_outline),
                       _gap,
-                      _field(
-                        phone,
-                        'Phone',
-                        Icons.phone_outlined,
+                      TextFormField(
+                        controller: phone,
                         keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        maxLength: 10,
+                        validator: (value) {
+                          final error = _required(value, 'Phone');
+                          if (error != null) return error;
+                          return RegExp(r'^\d{10}$').hasMatch(value!.trim())
+                              ? null
+                              : 'Enter a 10-digit phone number';
+                        },
+                        decoration: const InputDecoration(
+                          labelText: 'Phone',
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
                       ),
                       _gap,
                       TextFormField(
@@ -114,7 +127,31 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                       ),
                       _gap,
-                      _field(gender, 'Gender', Icons.wc_outlined),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedGender,
+                        decoration: const InputDecoration(
+                          labelText: 'Gender',
+                          prefixIcon: Icon(Icons.wc_outlined),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'male',
+                            child: Text('Male'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'female',
+                            child: Text('Female'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other',
+                            child: Text('Other'),
+                          ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => selectedGender = value),
+                        validator: (value) =>
+                            value == null ? 'Gender is required' : null,
+                      ),
                       _gap,
                     ],
                     TextFormField(
@@ -257,7 +294,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             lastName: lastName.text.trim(),
             password: password.text,
             dob: dob.text.trim(),
-            gender: gender.text.trim(),
+            gender: selectedGender!,
             email: username.text.trim(),
             phone: phone.text.trim(),
             confirmPassword: confirmPassword.text,
